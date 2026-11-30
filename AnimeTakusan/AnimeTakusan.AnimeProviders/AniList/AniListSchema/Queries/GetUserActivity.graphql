@@ -1,0 +1,26 @@
+query GetUserActivity($userId: Int) {
+  Page(page: 1, perPage: 12) {
+    activities(userId: $userId, type: ANIME_LIST, sort: [ID_DESC]) {
+      __typename
+      ... on ListActivity {
+        id
+        status
+        progress
+        createdAt
+        media {
+          id
+          title {
+            english
+            romaji
+            native
+            userPreferred
+          }
+          coverImage {
+            extraLarge
+            color
+          }
+        }
+      }
+    }
+  }
+}

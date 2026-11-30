@@ -23,6 +23,7 @@ public class AniListProviderTest
     private readonly Mock<IGetBrowseSectionQuery> _mockGetAnimeBrowseSectionQuery;
     private readonly Mock<IGetAnimeQuery> _mockGetAnimeQuery;
     private readonly Mock<IGetUserAnimeListQuery> _mockGetUserAnimeListQuery;
+    private readonly Mock<IGetUserActivityQuery> _mockGetUserActivityQuery;
     private readonly AniListProvider _aniListProvider;
     private readonly Faker<GetAnimeById_Media_Media> _animeFaker;
     private readonly Faker<GetBrowseSection_Season_Media_Media> _pageBrowseSeasonAnimeFaker;
@@ -48,6 +49,8 @@ public class AniListProviderTest
         _mockAniListClient.Setup(x => x.GetBrowseSection).Returns(_mockGetAnimeBrowseSectionQuery.Object);
         _mockAniListClient.Setup(x => x.GetAnime).Returns(_mockGetAnimeQuery.Object);
         _mockAniListClient.Setup(x => x.GetUserAnimeList).Returns(_mockGetUserAnimeListQuery.Object);
+        _mockGetUserActivityQuery = new Mock<IGetUserActivityQuery>();
+        _mockAniListClient.Setup(x => x.GetUserActivity).Returns(_mockGetUserActivityQuery.Object);
 
         _aniListProvider = new AniListProvider(_mockAniListClient.Object, new AniListAuthScope());
         _animeFaker = AniListProviderFakers.AniListAnimeFaker;
@@ -956,6 +959,140 @@ public class AniListProviderTest
         var act = async () => await _aniListProvider.GetUserAnimeLibrary(userId);
         await act.Should().ThrowAsync<GraphQLQueryFailedException>()
             .WithMessage($"{ProviderName} query failed: Unauthorized, User not found");
+    }
+
+    #endregion
+
+    #region GetUserActivity Tests
+
+    [Fact(DisplayName = "GetUserActivity should execute query with correct user ID")]
+    public async Task GetUserActivity_ValidUserId_ExecutesQueryWithCorrectId()
+    {
+        // Arrange
+        var userId = 12345;
+        var mockResult = CreateMockOperationResult<IGetUserActivityResult>(CreateUserActivityResult([]));
+
+        _mockGetUserActivityQuery
+            .Setup(x => x.ExecuteAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(mockResult);
+
+        // Act
+        await _aniListProvider.GetUserActivity(userId);
+
+        // Assert
+        _mockGetUserActivityQuery.Verify(
+            x => x.ExecuteAsync(userId, It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact(DisplayName = "GetUserActivity should return mapped list activities in order")]
+    public async Task GetUserActivity_ListActivities_ReturnsMappedActivities()
+    {
+        // Arrange
+        var userId = 42;
+        var activities = new List<IGetUserActivity_Page_Activities>
+        {
+            CreateListActivity(id: 2, status: "watched episode", progress: "5 - 6", createdAt: 1_700_000_200, mediaId: 10, title: "Blue Box"),
+            CreateListActivity(id: 1, status: "completed", progress: null, createdAt: 1_700_000_100, mediaId: 20, title: "Fate/Zero"),
+        };
+
+        _mockGetUserActivityQuery
+            .Setup(x => x.ExecuteAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateMockOperationResult<IGetUserActivityResult>(CreateUserActivityResult(activities)));
+
+        // Act
+        var result = await _aniListProvider.GetUserActivity(userId);
+
+        // Assert
+        result.Activities.Should().HaveCount(2);
+
+        var first = result.Activities[0];
+        first.Id.Should().Be(2);
+        first.Status.Should().Be("watched episode");
+        first.Progress.Should().Be("5 - 6");
+        first.CreatedAt.Should().Be(1_700_000_200);
+        first.Media.Id.Should().Be(10);
+        first.Media.Title.English.Should().Be("Blue Box");
+        first.Media.CoverImage.ExtraLarge.Should().Be("https://img/10.jpg");
+
+        result.Activities[1].Status.Should().Be("completed");
+        result.Activities[1].Progress.Should().BeNull();
+    }
+
+    [Fact(DisplayName = "GetUserActivity should skip non-list activities, null items and activities without media")]
+    public async Task GetUserActivity_MixedActivities_KeepsOnlyListActivitiesWithMedia()
+    {
+        // Arrange
+        var userId = 7;
+        var activities = new List<IGetUserActivity_Page_Activities>
+        {
+            new GetUserActivity_Page_Activities_TextActivity("TextActivity"),
+            null,
+            new GetUserActivity_Page_Activities_ListActivity("ListActivity", 3, "dropped", null, 1_700_000_000, null),
+            CreateListActivity(id: 4, status: "plans to watch", progress: null, createdAt: 1_700_000_300, mediaId: 30, title: "Hyouka"),
+            new GetUserActivity_Page_Activities_MessageActivity("MessageActivity"),
+        };
+
+        _mockGetUserActivityQuery
+            .Setup(x => x.ExecuteAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateMockOperationResult<IGetUserActivityResult>(CreateUserActivityResult(activities)));
+
+        // Act
+        var result = await _aniListProvider.GetUserActivity(userId);
+
+        // Assert
+        result.Activities.Should().ContainSingle()
+            .Which.Id.Should().Be(4);
+    }
+
+    [Fact(DisplayName = "GetUserActivity should return an empty list when the page has no activities")]
+    public async Task GetUserActivity_NullActivities_ReturnsEmptyList()
+    {
+        // Arrange
+        var userId = 5;
+        _mockGetUserActivityQuery
+            .Setup(x => x.ExecuteAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateMockOperationResult<IGetUserActivityResult>(CreateUserActivityResult(null)));
+
+        // Act
+        var result = await _aniListProvider.GetUserActivity(userId);
+
+        // Assert
+        result.Activities.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "GetUserActivity should throw GraphQLQueryFailedException on errors")]
+    public async Task GetUserActivity_GraphQLErrors_ThrowsGraphQLQueryFailedException()
+    {
+        // Arrange
+        var userId = 1;
+        var errors = new List<IClientError> { CreateMockClientError("Invalid token") };
+
+        _mockGetUserActivityQuery
+            .Setup(x => x.ExecuteAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateMockOperationResultWithErrors<IGetUserActivityResult>(errors));
+
+        // Act & Assert
+        var act = async () => await _aniListProvider.GetUserActivity(userId);
+        await act.Should().ThrowAsync<GraphQLQueryFailedException>()
+            .WithMessage($"{ProviderName} query failed: Invalid token");
+    }
+
+    private static IGetUserActivityResult CreateUserActivityResult(List<IGetUserActivity_Page_Activities> activities)
+    {
+        // Concrete result type: Mapster resolves the mapping by the runtime type.
+        return new GetUserActivityResult(new GetUserActivity_Page_Page(activities));
+    }
+
+    private static GetUserActivity_Page_Activities_ListActivity CreateListActivity(
+        int id, string status, string progress, int createdAt, int mediaId, string title)
+    {
+        var media = new GetUserActivity_Page_Activities_Media_Media(
+            mediaId,
+            new GetUserActivity_Page_Activities_Media_Title_MediaTitle(title, title, null, title),
+            new GetUserActivity_Page_Activities_Media_CoverImage_MediaCoverImage($"https://img/{mediaId}.jpg", "#ffffff"));
+
+        return new GetUserActivity_Page_Activities_ListActivity("ListActivity", id, status, progress, createdAt, media);
     }
 
     #endregion

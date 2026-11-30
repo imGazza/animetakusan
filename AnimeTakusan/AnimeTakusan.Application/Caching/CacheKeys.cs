@@ -10,6 +10,7 @@ public static class CacheKeys
     public static string AniListToken(Guid userId) => $"AniListToken:{userId}";
     public static string AniListUserInfo(int aniListUserId) => $"AniListUserInfo:{aniListUserId}";
     public static string AniListLibrary(int aniListUserId) => $"AniListLibrary:{aniListUserId}";
+    public static string AniListActivity(int aniListUserId) => $"AniListActivity:{aniListUserId}";
     public static string AniListAnimeById(int aniListAnimeId) => $"AniListAnimeDetail:{aniListAnimeId}";
     public static string AniListBrowseSection(string season, int seasonYear) => $"AniListBrowseSection:{season}:{seasonYear}";
 

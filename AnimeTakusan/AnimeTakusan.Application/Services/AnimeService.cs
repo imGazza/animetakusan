@@ -46,6 +46,11 @@ public class AnimeService : IAnimeService, IInjectable
        };
     }
 
+    public async Task<AnimeActivityResponse> GetUserActivity(int aniListUserId)
+    {
+        return await _animeProvider.GetUserActivity(aniListUserId);
+    }
+
     public async Task<AnimeEntryUpsertResponse> UpsertAnimeEntry(AnimeEntryUpsertRequest animeEntryUpsertRequest)
     {
         return await _animeProvider.UpsertAnimeEntry(animeEntryUpsertRequest);

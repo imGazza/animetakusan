@@ -33,6 +33,7 @@ export const useUnlinkAniListMutation = () =>
       // AniList-only data must not survive the unlink.
       queryClient.removeQueries({ queryKey: ['viewerInfo'] });
       queryClient.removeQueries({ queryKey: ['library'] });
+      queryClient.removeQueries({ queryKey: ['activity'] });
       // Everything else (user info, browse/detail overlays) is refetched without the AniList data.
       await queryClient.invalidateQueries();
       toast.success("AniList account unlinked.");

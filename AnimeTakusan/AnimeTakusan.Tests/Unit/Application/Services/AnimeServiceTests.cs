@@ -118,4 +118,24 @@ public class AnimeServiceTests
     }
 
     #endregion
+
+    #region GetUserActivity Tests
+
+    [Fact(DisplayName = "GetUserActivity should call provider with the correct AniList user id")]
+    public async Task GetUserActivity_ValidUserId_CallsProviderWithCorrectUserId()
+    {
+        // Arrange
+        var aniListUserId = 77;
+        var expected = new AnimeActivityResponse { Activities = [] };
+        _mockAnimeProvider.Setup(x => x.GetUserActivity(aniListUserId)).ReturnsAsync(expected);
+
+        // Act
+        var result = await _animeService.GetUserActivity(aniListUserId);
+
+        // Assert
+        _mockAnimeProvider.Verify(x => x.GetUserActivity(aniListUserId), Times.Once);
+        result.Should().Be(expected);
+    }
+
+    #endregion
 }

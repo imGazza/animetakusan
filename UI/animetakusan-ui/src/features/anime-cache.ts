@@ -109,5 +109,9 @@ export const restoreAnimeCaches = (client: QueryClient, animeId: number, snapsho
 };
 
 /** Invalidates the library cache so it refetches — the always-consistent update for a list/status-grouped view. */
-export const invalidateLibrary = (client: QueryClient) =>
-  client.invalidateQueries({ queryKey: ['library'] });
+export const invalidateLibrary = (client: QueryClient) => {
+  // A list change also creates a new AniList activity. Not awaited: callers (pending states)
+  // only wait for the library refetch.
+  void client.invalidateQueries({ queryKey: ['activity'] });
+  return client.invalidateQueries({ queryKey: ['library'] });
+};

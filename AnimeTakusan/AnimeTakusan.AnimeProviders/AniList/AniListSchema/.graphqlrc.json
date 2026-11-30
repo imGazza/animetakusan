@@ -8,6 +8,7 @@
     "Queries/GetAnime.graphql",
     "Queries/GetUserAnimeList.graphql",
     "Queries/GetViewer.graphql",
+    "Queries/GetUserActivity.graphql",
     "Mutations/UpsertAnimeEntry.graphql",
     "Mutations/ToggleFavourite.graphql",
     "Mutations/DeleteAnimeEntry.graphql"

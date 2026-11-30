@@ -10,6 +10,7 @@ public interface IAnimeProvider
     Task<AnimeBrowseResponse> GetAnimeBrowseSection(AnimeBrowseSectionRequest animeBroseSectionRequest);
     Task<AnimePageResponse> GetAnime(AnimeFilterRequest animeFilterRequest);
     Task<AnimeUserLibraryResponse> GetUserAnimeLibrary(int aniListUserId);
+    Task<AnimeActivityResponse> GetUserActivity(int aniListUserId);
     Task<AnimeEntryUpsertResponse> UpsertAnimeEntry(AnimeEntryUpsertRequest upsertRequest);
     Task<ToggleFavouriteResponse> ToggleFavourite(int animeId);
     Task<DeleteAnimeEntryResponse> DeleteAnimeEntry(int animeEntryId);

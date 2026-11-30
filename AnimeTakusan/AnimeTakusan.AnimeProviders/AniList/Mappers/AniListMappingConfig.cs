@@ -85,6 +85,17 @@ public class AniListMappingConfig : IRegister, IAnimeProviderMapper
         config.NewConfig<DeleteAnimeEntryResult, DeleteAnimeEntryResponse>()
             .Map(dest => dest.Deleted, src => src.DeleteMediaListEntry.Deleted ?? false);
 
+        // Activities is a union (List/Text/Message): keep only list activities, dropping
+        // null items (hidden/private entries) and activities whose media is unavailable.
+        config.NewConfig<GetUserActivityResult, AnimeActivityResponse>()
+            .Map(dest => dest.Activities, src =>
+                (src.Page != null && src.Page.Activities != null
+                    ? src.Page.Activities
+                    : Enumerable.Empty<IGetUserActivity_Page_Activities>())
+                .OfType<IGetUserActivity_Page_Activities_ListActivity>()
+                .Where(a => a.Media != null)
+                .ToList());
+
         config.NewConfig<GetViewerResult, ViewerInfoResponse>()
             .Map(dest => dest.Id, src => src.Viewer.Id)
             .Map(dest => dest.Name, src => src.Viewer.Name)

@@ -1,5 +1,6 @@
-import type { Anime, DetailedDate } from "@/models/common/Anime";
+import type { Anime, DetailedDate, Title } from "@/models/common/Anime";
 import type { AnimeEntryUpsert } from "@/models/common/AnimeEntryUpsert";
+import type { AnimeActivity } from "@/models/library/UserActivity";
 import type { AnimeEntry, UserLibrary } from "@/models/library/UserLibrary";
 import { startOfDay } from "date-fns";
 
@@ -13,11 +14,6 @@ const PLANNING_UPCOMING_DAYS = 30;
 
 export function getListEntries(library: UserLibrary | undefined, name: string): AnimeEntry[] {
   return library?.lists.find((l) => l.name.toLowerCase() === name.toLowerCase())?.entries ?? [];
-}
-
-function detailedDateToDate(d: DetailedDate | null | undefined): Date | null {
-  if (!d || d.year == null) return null;
-  return new Date(d.year, (d.month ?? 1) - 1, d.day ?? 1);
 }
 
 /** Like detailedDateToDate, but only for fully-specified dates (no guessing a missing day/month). */
@@ -181,63 +177,17 @@ export function watchedUpToUpsert(anime: Anime, episode: number, now: Date): Ani
   };
 }
 
-export type ActivityType = "completed" | "watching" | "planned" | "paused" | "dropped" | "rated";
-
-export interface ActivityItem {
-  key: string;
-  type: ActivityType;
-  anime: Anime;
-  at: Date;
-  detail?: string;
-}
-
 /**
- * There is no dedicated activity endpoint, so the feed is reconstructed from the
- * timestamps and status already present on each list entry (`mediaListEntry`).
+ * The sentence before the title, worded like AniList: "Watched episode 5 - 6 of ",
+ * "Completed ", "Plans to watch ", "Paused watching ", "Dropped ".
+ * The progress only belongs to episode actions; other statuses can carry a stale one.
  */
-export function buildActivity(library: UserLibrary | undefined, limit = 9): ActivityItem[] {
-  const items: ActivityItem[] = [];
-
-  for (const list of library?.lists ?? []) {
-    for (const { anime } of list.entries) {
-      const entry = anime.mediaListEntry;
-      if (!entry) continue;
-
-      const created = new Date(entry.createdAt * 1000);
-      const started = detailedDateToDate(entry.startedAt);
-      const completed = detailedDateToDate(entry.completedAt);
-
-      switch (entry.status) {
-        case "COMPLETED":
-          items.push({ key: `c-${anime.id}`, type: "completed", anime, at: completed ?? created });
-          if (entry.score > 0)
-            items.push({ key: `r-${anime.id}`, type: "rated", anime, at: completed ?? created, detail: String(entry.score) });
-          break;
-        case "CURRENT":
-        case "REPEATING":
-          items.push({
-            key: `w-${anime.id}`,
-            type: "watching",
-            anime,
-            at: started ?? created,
-            detail: entry.progress ? String(entry.progress) : undefined,
-          });
-          break;
-        case "PAUSED":
-          items.push({ key: `pa-${anime.id}`, type: "paused", anime, at: created });
-          break;
-        case "DROPPED":
-          items.push({ key: `d-${anime.id}`, type: "dropped", anime, at: created });
-          break;
-        default:
-          items.push({ key: `p-${anime.id}`, type: "planned", anime, at: created });
-      }
-    }
-  }
-
-  return items.sort((a, b) => b.at.getTime() - a.at.getTime()).slice(0, limit);
+export function activityAction({ status, progress }: Pick<AnimeActivity, "status" | "progress">): string {
+  const text = status?.trim() ?? "";
+  const action = text.charAt(0).toUpperCase() + text.slice(1);
+  return progress && text.endsWith("episode") ? `${action} ${progress} of ` : `${action} `;
 }
 
-export function animeTitle(anime: Anime): string {
+export function animeTitle(anime: { title: Title }): string {
   return anime.title.english || anime.title.romaji || anime.title.native || "Untitled";
 }

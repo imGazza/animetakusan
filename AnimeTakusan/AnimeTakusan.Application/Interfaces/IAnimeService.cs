@@ -9,6 +9,7 @@ public interface IAnimeService
     Task<AnimeBrowseResponse> GetAnimeBrowseSection();
     Task<AnimePageResponse> GetAnime(AnimeFilterRequest animeFilterRequest);
     Task<AnimeUserLibraryResponse> GetUserAnimeLibrary(int userId);
+    Task<AnimeActivityResponse> GetUserActivity(int aniListUserId);
     Task<AnimeEntryUpsertResponse> UpsertAnimeEntry(AnimeEntryUpsertRequest animeEntryUpsertRequest);
     Task<ToggleFavouriteResponse> ToggleFavourite(int animeId);
     Task<DeleteAnimeEntryResponse> DeleteAnimeEntry(int animeEntryId);

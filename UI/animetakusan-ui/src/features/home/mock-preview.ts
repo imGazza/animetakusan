@@ -1,6 +1,7 @@
 // PREVIEW-ONLY mock data used to verify the Home layout without a live AniList session.
 // Removed after design sign-off (together with HomePreview.tsx and the /home-preview route).
 import type { Anime } from "@/models/common/Anime";
+import type { AnimeActivity } from "@/models/library/UserActivity";
 import type { UserLibrary } from "@/models/library/UserLibrary";
 
 const NOW = Date.now();
@@ -96,6 +97,32 @@ const planning: Anime[] = [
 
 const paused: Anime[] = [
   mock({ id: 401, title: "Bleach: Thousand-Year Blood War", episodes: 52, progress: 13, status: "PAUSED", createdDaysAgo: 20, color: "#818cf8" }),
+];
+
+const activity = (
+  id: number,
+  anime: Anime,
+  status: string,
+  progress: string | null,
+  hoursAgo: number,
+): AnimeActivity => ({
+  id,
+  status,
+  progress,
+  createdAt: Math.floor(NOW / 1000) - hoursAgo * 60 * 60,
+  media: { id: anime.id, title: anime.title, coverImage: anime.coverImage },
+});
+
+export const MOCK_ACTIVITY: AnimeActivity[] = [
+  activity(12, watching[3], "watched episode", "3", 22),
+  activity(11, watching[1], "watched episode", "9", 23),
+  activity(10, planning[1], "plans to watch", null, 26),
+  activity(9, watching[0], "watched episode", "5", 50),
+  activity(8, watching[2], "watched episode", "5 - 7", 120),
+  activity(7, completed[0], "completed", null, 72),
+  activity(6, paused[0], "paused watching", "13", 480),
+  activity(5, completed[1], "completed", null, 264),
+  activity(4, planning[0], "plans to watch", null, 144),
 ];
 
 export const MOCK_LIBRARY: UserLibrary = {

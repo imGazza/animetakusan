@@ -104,6 +104,7 @@ public class AniListAuthService : IAniListAuthService, IInjectable
             {
                 await _cache.RemoveAsync(CacheKeys.AniListUserInfo(aniListUser.AniListUserId));
                 await _cache.RemoveAsync(CacheKeys.AniListLibrary(aniListUser.AniListUserId));
+                await _cache.RemoveAsync(CacheKeys.AniListActivity(aniListUser.AniListUserId));
             }
         }
         catch (Exception ex)

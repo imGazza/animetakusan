@@ -106,6 +106,15 @@ public class CacheAnimeProviderDecorator : IAnimeProvider
             () => _innerAnimeProvider.GetUserAnimeLibrary(aniListUserId));
     }
 
+    // Same lifetime as the library: both are user data invalidated by the list mutations below.
+    public async Task<AnimeActivityResponse> GetUserActivity(int aniListUserId)
+    {
+        return await _cache.GetOrSetAsync(
+            CacheKeys.AniListActivity(aniListUserId),
+            _cacheOptions.AniListLibraryTtl,
+            () => _innerAnimeProvider.GetUserActivity(aniListUserId));
+    }
+
     public async Task<AnimeEntryUpsertResponse> UpsertAnimeEntry(AnimeEntryUpsertRequest upsertRequest)
     {
         if(_currentUser.AniListUserId is not int aniListUserId)
@@ -115,6 +124,8 @@ public class CacheAnimeProviderDecorator : IAnimeProvider
 
         var response = await _innerAnimeProvider.UpsertAnimeEntry(upsertRequest);
         await _cache.RemoveAsync(CacheKeys.AniListLibrary(aniListUserId));
+        // A list update creates a new AniList activity.
+        await _cache.RemoveAsync(CacheKeys.AniListActivity(aniListUserId));
         return response;
     }
 
@@ -139,6 +150,7 @@ public class CacheAnimeProviderDecorator : IAnimeProvider
 
         var response = await _innerAnimeProvider.DeleteAnimeEntry(animeEntryId);
         await _cache.RemoveAsync(CacheKeys.AniListLibrary(aniListUserId));
+        await _cache.RemoveAsync(CacheKeys.AniListActivity(aniListUserId));
         return response;
     }
 

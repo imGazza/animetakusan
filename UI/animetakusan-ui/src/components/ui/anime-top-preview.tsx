@@ -36,8 +36,8 @@ const AnimeTopPreviewSkeleton = () => {
   return (
     <>
       {
-        [...Array(10)].map(() => (
-          <AnimeTopCardSkeleton key={crypto.randomUUID()} />
+        [...Array(10)].map((_, i) => (
+          <AnimeTopCardSkeleton key={i} />
         ))
       }
     </>

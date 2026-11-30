@@ -58,6 +58,16 @@ namespace AnimeTakusan.API.Controllers
         }
 
         [Authorize(Roles = "User")]
+        [HttpGet("activity")]
+        public async Task<IActionResult> GetUserActivity()
+        {
+            // AniListUserId is exctracted from the JWT token
+            return User.FindFirst(AniListClaimTypes.AniListUserId)?.Value is not string userId
+                ? BadRequest("Please link your AniList account to see your activity.")
+                : Ok(await _animeService.GetUserActivity(int.Parse(userId)));
+        }
+
+        [Authorize(Roles = "User")]
         [EnableCors("Authenticated")]
         [HttpPost("upsert")]
         public async Task<IActionResult> UpsertAnimeEntry([FromBody] AnimeEntryUpsertRequest animeEntryUpsertRequest)

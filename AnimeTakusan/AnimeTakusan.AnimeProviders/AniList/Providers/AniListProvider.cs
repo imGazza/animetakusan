@@ -85,6 +85,16 @@ public class AniListProvider : IAnimeProvider
         return response.Data.Adapt<AnimeUserLibraryResponse>();
     }
 
+    public async Task<AnimeActivityResponse> GetUserActivity(int aniListUserId)
+    {
+        _aniListAuthScope.AttachToken = true;
+
+        var response = await _client.GetUserActivity.ExecuteAsync(aniListUserId);
+
+        EnsureNoErrors(response);
+        return response.Data.Adapt<AnimeActivityResponse>();
+    }
+
     public async Task<AnimeEntryUpsertResponse> UpsertAnimeEntry(AnimeEntryUpsertRequest upsertRequest)
     {
         _aniListAuthScope.AttachToken = true;

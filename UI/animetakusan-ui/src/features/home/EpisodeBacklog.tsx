@@ -9,8 +9,6 @@ import { Link } from "react-router";
 import { animeTitle, watchedUpToUpsert, type BacklogEpisode } from "./lib";
 import SectionHeader from "./SectionHeader";
 
-const HOME_ACCENT = "var(--accent-home)";
-
 /**
  * Every aired-but-unwatched episode, newest first. Air dates of past episodes are
  * estimates (back-calculated from the next airing / spread over start–end), so they're
@@ -63,7 +61,7 @@ const BacklogRow = ({ episode }: { episode: BacklogEpisode }) => {
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium leading-tight">{animeTitle(anime)}</p>
           <p className="text-xs text-muted-foreground">
-            <span style={{ color: HOME_ACCENT }} className="font-semibold">
+            <span className="font-semibold text-foreground">
               Episode {epNumber}
             </span>
             {isFinale && " (final)"}
@@ -92,7 +90,7 @@ const BacklogRow = ({ episode }: { episode: BacklogEpisode }) => {
 
 const CaughtUp = () => (
   <div className="flex flex-1 flex-col items-center justify-center gap-2 px-4 py-12 text-center">
-    <CheckCircle2 className="size-8" style={{ color: HOME_ACCENT }} strokeWidth={1.75} />
+    <CheckCircle2 className="size-8 text-muted-foreground" strokeWidth={1.75} />
     <p className="text-sm font-medium">You're all caught up</p>
     <p className="max-w-[16rem] text-xs text-muted-foreground">
       No aired episodes are waiting for the shows you're watching.
