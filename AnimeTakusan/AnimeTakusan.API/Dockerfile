@@ -14,8 +14,10 @@ RUN apt-get update && apt-get install -y curl unzip && rm -rf /var/lib/apt/lists
 RUN curl -sSL https://aka.ms/getvsdbgsh | bash /dev/stdin -v latest -l /vsdbg
 USER $APP_UID
 
-# This stage is used to build the service project
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+# This stage is used to build the service project.
+# Runs on the build machine's platform (no QEMU emulation): the output is portable IL
+# (framework-dependent, UseAppHost=false), valid for every target arch.
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 

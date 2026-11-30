@@ -36,9 +36,8 @@ jobs:
         id: repo
         run: echo "repository=$(echo ${{ github.repository }} | tr '[:upper:]' '[:lower:]')" >> $GITHUB_OUTPUT  
 
-      # Set up QEMU to build ARM arch on Github Action
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
+      # No QEMU needed: the Dockerfile compiles on the runner's native platform ($BUILDPLATFORM)
+      # and the arm64 "final" stage only copies files, so no ARM binary is ever executed here.
 
       # Set up Docker Buildx to build multiarch images - Automatically uses platforms fields in the Build Step
       - name: Set up Docker Buildx
@@ -57,6 +56,8 @@ jobs:
         with:
           context: ./AnimeTakusan
           file: ./AnimeTakusan/AnimeTakusan.API/Dockerfile
+          # Production stage: without it Docker builds the last stage (final-debug, with vsdbg)
+          target: final
           push: true
           platforms: linux/amd64,linux/arm64
           tags: |
