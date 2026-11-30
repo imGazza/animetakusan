@@ -8,6 +8,7 @@ public interface IUserRepository
     Task<AniListUser> GetAniListUserByIdAsync(Guid userId);
     Task UpsertAniListUserAsync(AniListUser aniListUser);
     Task UpdateAniListUserInfoAsync(int aniListUserId, string aniListUsername, string aniListAvatar);
+    Task DeleteAniListUserAsync(Guid userId);
     Task LinkMalUserAsync(MyAnimeListUser malUser);
     Task<MyAnimeListUser> GetMalUserByUserId(Guid userId);
     Task UpdateMalUserAsync(MyAnimeListUser malUser);

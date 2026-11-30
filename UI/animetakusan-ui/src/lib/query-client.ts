@@ -6,6 +6,19 @@ import { toast } from "sonner";
 const statusOf = (error: unknown): number | undefined =>
   isAxiosError(error) ? error.response?.status : undefined;
 
+// The backend sends the error message as a plain string body (e.g. "AniList: Invalid token").
+// Only client errors (4xx) are surfaced: 5xx messages may expose internal details.
+export const serverMessageOf = (error: unknown): string | undefined => {
+  if (!isAxiosError(error)) return undefined;
+  const status = error.response?.status;
+  if (status === undefined || status < 400 || status >= 500) return undefined;
+  const data = error.response?.data;
+  return typeof data === "string" && data.trim() ? data : undefined;
+};
+
+// Same message → same toast id, so parallel failing queries (e.g. browse sections) show a single toast.
+const notifyError = (message: string) => toast.error(message, { id: message });
+
 //Errors that are not simply notified with a toast, but hit the error boundary
 export const shouldEscalate = (error: unknown): boolean => {
   const status = statusOf(error);
@@ -24,7 +37,7 @@ export const queryClient = new QueryClient({
     onError: (error, query) => {
       if (shouldEscalate(error)) return;
       if (query.meta?.silent) return;
-      toast.error("Couldn't load data. Please try again.");
+      notifyError(serverMessageOf(error) ?? "Couldn't load data. Please try again.");
     },
   }),
   mutationCache: new MutationCache({
@@ -32,10 +45,10 @@ export const queryClient = new QueryClient({
       // Mutations don't escalate, they are notified with toasts.
       if (mutation.meta?.silent) return;
       const status = statusOf(error);
-      toast.error(
+      notifyError(
         status === 401
           ? "Please sign in to continue."
-          : "An error occurred. Please try again.",
+          : serverMessageOf(error) ?? "An error occurred. Please try again.",
       );
     },
   }),

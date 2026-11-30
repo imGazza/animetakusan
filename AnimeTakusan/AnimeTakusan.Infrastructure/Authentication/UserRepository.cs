@@ -62,6 +62,11 @@ public class UserRepository : IUserRepository
             .SetProperty(a => a.AniListAvatar, aniListAvatar));
     }
 
+    public async Task DeleteAniListUserAsync(Guid userId)
+    {
+        await _context.AniListUsers.Where(a => a.UserId == userId).ExecuteDeleteAsync();
+    }
+
     public async Task LinkMalUserAsync(MyAnimeListUser malUser)
     {
         await _context.MyAnimeListUsers.AddAsync(malUser);

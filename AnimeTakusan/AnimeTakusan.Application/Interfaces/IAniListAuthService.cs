@@ -8,5 +8,6 @@ public interface IAniListAuthService
 {
     void VerifyCallbackState(string code);
     Task LinkAniListAccountToUser(AniListTokenResponse aniListTokenData);
+    Task UnlinkAniListAccount();
     Task<ViewerInfoResponse> GetViewerInfo();
 }

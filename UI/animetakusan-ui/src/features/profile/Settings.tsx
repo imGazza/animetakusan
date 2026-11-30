@@ -8,7 +8,7 @@ import { LogIn } from "lucide-react";
 import PlatformCard from "./PlatformCard";
 import { platforms } from "./platforms";
 import useLinkedAccounts from "@/hooks/useLinkedAccounts";
-import { useViewerInfoQuery } from "./queries";
+import { useUnlinkAniListMutation, useViewerInfoQuery } from "./queries";
 import PageTitle from "@/components/ui/page-title";
 
 const Settings = () => {
@@ -16,6 +16,7 @@ const Settings = () => {
   const { linkedAccounts, connectedCount } = useLinkedAccounts();
   const navigate = useNavigate();
   const { data: viewerInfo } = useViewerInfoQuery(linkedAccounts.includes("AniList"));
+  const { mutate: unlinkAniList, isPending: isUnlinkingAniList } = useUnlinkAniListMutation();
 
   if (!isAuthenticated || !user) {
     return (
@@ -86,6 +87,8 @@ const Settings = () => {
               key={platform.key}
               platform={platform}
               connected={linkedAccounts.includes(platform.key)}
+              onUnlink={platform.key === "AniList" ? () => unlinkAniList() : undefined}
+              unlinking={platform.key === "AniList" && isUnlinkingAniList}
             />
           ))}
         </div>

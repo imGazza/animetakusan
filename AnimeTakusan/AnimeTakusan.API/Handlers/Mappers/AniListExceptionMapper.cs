@@ -17,10 +17,11 @@ public class AniListExceptionMapper : IExceptionMapper
     {
         return exception switch
         {
-            GraphQLQueryFailedException => new ExceptionDetails
+            GraphQLQueryFailedException queryFailed => new ExceptionDetails
             {
-                StatusCode = ((GraphQLQueryFailedException)exception).Errors.FirstOrDefault()?.Code ?? HttpStatusCode.BadRequest,
-                Message = exception.Message
+                StatusCode = MapUpstreamStatus(queryFailed.Errors.FirstOrDefault()?.Code ?? HttpStatusCode.BadRequest),
+                // The provider's own messages (e.g. "AniList: Invalid token"), shown as-is by the UI toasts.
+                Message = $"{queryFailed.ProviderName}: {string.Join(", ", queryFailed.Errors.Select(e => e.Message))}"
             },
             GraphQLMissingRequestException => new ExceptionDetails
             {
@@ -37,4 +38,9 @@ public class AniListExceptionMapper : IExceptionMapper
             _ => throw new Exception("An AniList provider error occurred.")
         };
     }
+
+    // A 401 from the provider means the user's *AniList* token was rejected, not that our session expired.
+    // Returning it as-is would make the UI refresh our JWT and retry, or ask the user to sign in again.
+    private static HttpStatusCode MapUpstreamStatus(HttpStatusCode code) =>
+        code == HttpStatusCode.Unauthorized ? HttpStatusCode.BadRequest : code;
 }

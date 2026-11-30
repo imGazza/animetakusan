@@ -1,15 +1,29 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
-import { Check, ExternalLink } from "lucide-react";
+import { Check, ExternalLink, Unlink } from "lucide-react";
 import type { Platform } from "./platforms";
 
 interface PlatformCardProps {
   platform: Platform;
   connected: boolean;
+  // When provided, a connected card shows an "Unlink" action.
+  onUnlink?: () => void;
+  unlinking?: boolean;
 }
 
-const PlatformCard = ({ platform, connected }: PlatformCardProps) => {
+const PlatformCard = ({ platform, connected, onUnlink, unlinking = false }: PlatformCardProps) => {
   const { name, brand, brandTo, Logo, authUrl } = platform;
 
   const handleConnect = () => {
@@ -48,12 +62,40 @@ const PlatformCard = ({ platform, connected }: PlatformCardProps) => {
 
       <CardContent className="border-t bg-muted/30 p-4">
         {connected ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <span className="relative flex size-2">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-60" />
-              <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
-            </span>
-            Account linked and syncing
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <span className="relative flex size-2">
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-60" />
+                <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
+              </span>
+              Account linked and syncing
+            </div>
+
+            {onUnlink && (
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="outline" size="sm" className="rounded-xs" disabled={unlinking}>
+                    <Unlink className="size-4" />
+                    {unlinking ? "Unlinking..." : "Unlink"}
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent className="rounded-xs">
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Unlink {name}?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Your {name} account will be disconnected from AnimeTakusan. Your data on {name} is not affected,
+                      and you can connect it again at any time.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel size="sm" className="rounded-xs">Cancel</AlertDialogCancel>
+                    <AlertDialogAction size="sm" variant="destructive" className="rounded-xs" onClick={onUnlink}>
+                      Unlink
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            )}
           </div>
         ) : (
           <Button

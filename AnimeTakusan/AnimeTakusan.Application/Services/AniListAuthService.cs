@@ -81,6 +81,45 @@ public class AniListAuthService : IAniListAuthService, IInjectable
         _logger.LogInformation("Successfully linked AniList account (ID: {AniListUserId}) to user (ID: {UserId}). Removed user cache entries.", aniListUserId, userSession.User.Id);
     }
 
+    /// <summary>
+    /// Removes the AniList link (and its stored token) from the logged user, together with every
+    /// cache entry derived from it. Idempotent: unlinking a user with no AniList account is a no-op.
+    /// The caller must request a fresh access token afterwards, since the current JWT still carries the AniList claim.
+    /// </summary>
+    public async Task UnlinkAniListAccount()
+    {
+        var userSession = await _userRepository.GetUserSessionByRefreshToken(_jwtHandler.GetRefreshToken());
+        if (userSession == null)
+            throw new AniListAuthenticationException("Internal logged user not found.");
+
+        var userId = userSession.User.Id;
+        var aniListUser = userSession.User.AniListUser;
+
+        try
+        {
+            await _userRepository.DeleteAniListUserAsync(userId);
+            await _cache.RemoveAsync(CacheKeys.AniListToken(userId));
+
+            if (aniListUser is not null)
+            {
+                await _cache.RemoveAsync(CacheKeys.AniListUserInfo(aniListUser.AniListUserId));
+                await _cache.RemoveAsync(CacheKeys.AniListLibrary(aniListUser.AniListUserId));
+            }
+        }
+        catch (Exception ex)
+        {
+            throw new AniListAuthenticationException("Failed to unlink AniList account from user.", ex);
+        }
+
+        if (aniListUser is null)
+        {
+            _logger.LogDebug("Unlink requested for user (ID: {UserId}) with no AniList account linked. Nothing to do.", userId);
+            return;
+        }
+
+        _logger.LogInformation("Unlinked AniList account (ID: {AniListUserId}) from user (ID: {UserId}). Removed user cache entries.", aniListUser.AniListUserId, userId);
+    }
+
     public async Task<ViewerInfoResponse> GetViewerInfo()
     {
         try

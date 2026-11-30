@@ -18,6 +18,7 @@ public static class AnimeProviderExtensions
         services.AddTransient<NullGraphQLVariablesHandler>();
         services.AddTransient<AniListAuthenticationHandler>();
         services.AddTransient<GraphQLLoggingHandler>();
+        services.AddTransient<AniListErrorHandler>();
 
         services.AddAniListClient(ExecutionStrategy.NetworkOnly)
             .ConfigureHttpClient(
@@ -29,6 +30,8 @@ public static class AnimeProviderExtensions
                 builder =>
                 {
                     builder.AddHttpMessageHandler<GraphQLLoggingHandler>();
+                    // Outside the resilience handler: it only sees the final response, after retries.
+                    builder.AddHttpMessageHandler<AniListErrorHandler>();
                     builder.AddHttpMessageHandler<AniListAuthenticationHandler>();
                     builder.AddHttpMessageHandler<NullGraphQLVariablesHandler>();
                     builder.AddStandardResilienceHandler();

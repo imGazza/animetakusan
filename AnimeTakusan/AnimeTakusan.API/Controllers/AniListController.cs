@@ -2,6 +2,7 @@ using AnimeTakusan.Application.DTOs.Authentication.Responses;
 using AnimeTakusan.Application.Interfaces;
 using AnimeTakusan.Application.Utility;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AnimeTakusan.API.Controllers
@@ -68,6 +69,15 @@ namespace AnimeTakusan.API.Controllers
             }
 
             return Ok(await _aniListAuthService.GetViewerInfo());
+        }
+
+        [Authorize(Roles = "User")]
+        [EnableCors("Authenticated")]
+        [HttpDelete("link")]
+        public async Task<IActionResult> UnlinkAniList()
+        {
+            await _aniListAuthService.UnlinkAniListAccount();
+            return NoContent();
         }
 
         private bool AreAniListAuthSettingsValid()

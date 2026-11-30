@@ -227,4 +227,82 @@ public class AniListAuthServiceTests
     }
 
     #endregion
+
+    #region UnlinkAniListAccount Tests
+
+    [Fact(DisplayName = "UnlinkAniListAccount should throw AniListAuthenticationException when logged user is not found")]
+    public async Task UnlinkAniListAccount_UserNotFound_ThrowsAniListAuthenticationException()
+    {
+        // Arrange
+        _mockJwtHandler.Setup(x => x.GetRefreshToken()).Returns("refresh-token");
+        _mockUserRepository.Setup(x => x.GetUserSessionByRefreshToken("refresh-token"))
+            .ReturnsAsync((UserSession)null);
+
+        // Act
+        var act = async () => await _aniListAuthService.UnlinkAniListAccount();
+
+        // Assert
+        await act.Should().ThrowAsync<AniListAuthenticationException>()
+            .WithMessage("*Internal logged user not found*");
+        _mockUserRepository.Verify(x => x.DeleteAniListUserAsync(It.IsAny<Guid>()), Times.Never);
+    }
+
+    [Fact(DisplayName = "UnlinkAniListAccount should delete the AniList user and clear its cache entries")]
+    public async Task UnlinkAniListAccount_LinkedUser_DeletesAndClearsCache()
+    {
+        // Arrange
+        var user = _userFaker.Generate();
+        user.AniListUser = new AniListUser { AniListUserId = 12345, UserId = user.Id };
+        _mockJwtHandler.Setup(x => x.GetRefreshToken()).Returns("refresh-token");
+        _mockUserRepository.Setup(x => x.GetUserSessionByRefreshToken("refresh-token"))
+            .ReturnsAsync(AuthenticationFakers.SessionFor(user, "refresh-token"));
+
+        // Act
+        await _aniListAuthService.UnlinkAniListAccount();
+
+        // Assert
+        _mockUserRepository.Verify(x => x.DeleteAniListUserAsync(user.Id), Times.Once);
+        _mockCache.Verify(x => x.RemoveAsync($"AniListToken:{user.Id}", It.IsAny<CancellationToken>()), Times.Once);
+        _mockCache.Verify(x => x.RemoveAsync("AniListUserInfo:12345", It.IsAny<CancellationToken>()), Times.Once);
+        _mockCache.Verify(x => x.RemoveAsync("AniListLibrary:12345", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact(DisplayName = "UnlinkAniListAccount should be a no-op on AniList caches when no AniList account is linked")]
+    public async Task UnlinkAniListAccount_NotLinked_DoesNotThrow()
+    {
+        // Arrange
+        var user = _userFaker.Generate();
+        user.AniListUser = null;
+        _mockJwtHandler.Setup(x => x.GetRefreshToken()).Returns("refresh-token");
+        _mockUserRepository.Setup(x => x.GetUserSessionByRefreshToken("refresh-token"))
+            .ReturnsAsync(AuthenticationFakers.SessionFor(user, "refresh-token"));
+
+        // Act
+        var act = async () => await _aniListAuthService.UnlinkAniListAccount();
+
+        // Assert
+        await act.Should().NotThrowAsync();
+        _mockCache.Verify(x => x.RemoveAsync(It.Is<string>(k => k.StartsWith("AniListLibrary:")), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact(DisplayName = "UnlinkAniListAccount should wrap repository failures in AniListAuthenticationException")]
+    public async Task UnlinkAniListAccount_DeleteFails_ThrowsAniListAuthenticationException()
+    {
+        // Arrange
+        var user = _userFaker.Generate();
+        _mockJwtHandler.Setup(x => x.GetRefreshToken()).Returns("refresh-token");
+        _mockUserRepository.Setup(x => x.GetUserSessionByRefreshToken("refresh-token"))
+            .ReturnsAsync(AuthenticationFakers.SessionFor(user, "refresh-token"));
+        _mockUserRepository.Setup(x => x.DeleteAniListUserAsync(user.Id))
+            .ThrowsAsync(new Exception("Database error"));
+
+        // Act
+        var act = async () => await _aniListAuthService.UnlinkAniListAccount();
+
+        // Assert
+        await act.Should().ThrowAsync<AniListAuthenticationException>()
+            .WithMessage("*Failed to unlink*");
+    }
+
+    #endregion
 }
