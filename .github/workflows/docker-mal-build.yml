@@ -26,10 +26,6 @@ jobs:
         id: repo
         run: echo "repository=$(echo ${{ github.repository }} | tr '[:upper:]' '[:lower:]')" >> $GITHUB_OUTPUT  
 
-      # Set up QEMU to build ARM arch on Github Action
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
-
       # Set up Docker Buildx to build multiarch images - Automatically uses platforms fields in the Build Step
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
